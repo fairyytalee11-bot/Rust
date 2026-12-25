@@ -1,17 +1,21 @@
-name: Android APK
+name: Build APK
 on: [push, workflow_dispatch]
 jobs:
   apk:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o aetheria-android.zip
       - run: rustup update stable && rustup default stable && rustup target add aarch64-linux-android
+      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34"
       - run: cargo install cargo-apk --version 0.10.0 --locked
+      - run: unzip -o -q aetheria-android.zip
+      - run: |
+          mkdir -p aetheria-android/libs/arm64-v8a
+          cp "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" aetheria-android/libs/arm64-v8a/
       - run: ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME" cargo apk build --lib
-        working-directory: aetheria-rs
+        working-directory: aetheria-android
       - uses: actions/upload-artifact@v4
         with:
           name: aetheria-apk
-          path: aetheria-rs/target/debug/apk/aetheria.apk
+          path: aetheria-android/target/debug/apk/aetheria.apk
           if-no-files-found: error
